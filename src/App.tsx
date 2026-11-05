@@ -207,7 +207,11 @@ export default function App() {
 
             <div className="qr-card">
               <img className="qr-image" src={page.qrImage} alt="QR-код для повторної перевірки" />
-              <p className="qr-instruction">Відскануйте QR-код у мобільному застосунку та завершіть перевірку.</p>
+              {import.meta.env.VITE_DEMO_STUB === "true" ? (
+                <p className="qr-instruction">Демонстрація інтерфейсу: результат задає оператор стенда. Цей QR-код не перевіряється телефоном.</p>
+              ) : (
+                <p className="qr-instruction">Відскануйте QR-код у мобільному застосунку та завершіть перевірку.</p>
+              )}
               <p className="qr-expiry">Код дійсний для сканування до {qrExpiry(page.verification.qr_expires_at)}</p>
             </div>
 

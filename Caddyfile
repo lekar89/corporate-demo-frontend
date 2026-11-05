@@ -1,0 +1,13 @@
+{$DEMO_HOST} {
+    encode gzip
+
+    handle /api/* {
+        reverse_proxy demo-api:8001
+    }
+
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}
