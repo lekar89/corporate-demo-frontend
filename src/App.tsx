@@ -153,7 +153,7 @@ export default function App() {
             <div className="panel-heading">
               <p className="eyebrow">Довідник</p>
               <h1 id="employees-title">Співробітники</h1>
-              <p className="muted">Оберіть співробітника, щоб відкрити деталі профілю.</p>
+              <p className="muted">Оберіть профіль для перегляду. Особу відвідувача підтвердить мобільний застосунок.</p>
             </div>
 
             {error && <div className="alert alert-error" role="alert">{error}</div>}
@@ -202,7 +202,7 @@ export default function App() {
             <div className="panel-heading">
               <p className="eyebrow">Доступ до профілю</p>
               <h1 id="verification-title">Підтвердіть особу</h1>
-              <p className="muted">{employeeName(page.employee)}</p>
+              <p className="muted">Профіль: {employeeName(page.employee)}. Відскануйте QR власним прив’язаним телефоном.</p>
             </div>
 
             <div className="qr-card">
