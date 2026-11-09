@@ -63,6 +63,13 @@ export async function startSession(employeeId: string): Promise<void> {
   await post("/api/sessions", { employee_id: employeeId });
 }
 
+export async function hasVerifiedSession(): Promise<boolean> {
+  const response = await fetch("/api/sessions/current", { credentials: "same-origin" });
+  if (response.status === 401) return false;
+  const session = await readResponse<{ status: "verified" | "verification_required" }>(response);
+  return session.status === "verified";
+}
+
 export async function endSession(): Promise<void> {
   const response = await fetch("/api/sessions/current", {
     method: "DELETE",

@@ -6,6 +6,7 @@ import {
   endSession,
   getEmployees,
   getProfile,
+  hasVerifiedSession,
   startSession,
   type CheckStatus,
   type Employee,
@@ -57,6 +58,8 @@ export default function App() {
   const [listError, setListError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
 
   async function loadEmployees() {
     setLoadingList(true);
@@ -72,17 +75,33 @@ export default function App() {
 
   useEffect(() => {
     void loadEmployees();
+    void hasVerifiedSession()
+      .then(setVerified)
+      .catch(() => setVerified(false))
+      .finally(() => setSessionReady(true));
   }, []);
 
   async function openDetails(employee: Employee) {
     setBusy(true);
     setError("");
     try {
+      if (verified) {
+        const profile = await getProfile(employee.id);
+        setPage({ kind: "profile", employee, profile });
+        return;
+      }
       await startSession(employee.id);
       const verification = await createVerification(employee.id);
       const qrImage = await qrImageFor(verification.qr_payload);
       setPage({ kind: "verification", employee, verification, qrImage, result: null });
     } catch (cause) {
+      if (verified) {
+        try {
+          setVerified(await hasVerifiedSession());
+        } catch {
+          // Keep the current state until the service responds again.
+        }
+      }
       setError(cause instanceof Error ? cause.message : "Не вдалося відкрити деталі.");
     } finally {
       setBusy(false);
@@ -109,6 +128,7 @@ export default function App() {
     try {
       const status = await checkVerification(current.verification.verification_id);
       if (status === "verified") {
+        setVerified(true);
         const profile = await getProfile(current.employee.id);
         setPage({ kind: "profile", employee: current.employee, profile });
       } else {
@@ -122,10 +142,29 @@ export default function App() {
   }
 
   async function backToList() {
+    if (verified) {
+      setError("");
+      setPage({ kind: "list" });
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       await endSession();
+      setPage({ kind: "list" });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Не вдалося завершити сесію.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function finishSession() {
+    setBusy(true);
+    setError("");
+    try {
+      await endSession();
+      setVerified(false);
       setPage({ kind: "list" });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Не вдалося завершити сесію.");
@@ -156,6 +195,11 @@ export default function App() {
               <p className="muted">Оберіть профіль для перегляду. Особу відвідувача підтвердить мобільний застосунок.</p>
             </div>
 
+            {verified && (
+              <div className="alert alert-info" role="status">
+                Особу підтверджено. Можна переглядати всі профілі.
+              </div>
+            )}
             {error && <div className="alert alert-error" role="alert">{error}</div>}
             {listError && (
               <div className="empty-state" role="alert">
@@ -182,14 +226,19 @@ export default function App() {
                     </div>
                     <button
                       className="button button-secondary"
-                      disabled={busy}
+                      disabled={busy || !sessionReady}
                       onClick={() => void openDetails(employee)}
                     >
-                      {busy ? "Зачекайте…" : "Деталі"}
+                      {busy || !sessionReady ? "Зачекайте…" : "Деталі"}
                     </button>
                   </div>
                 ))}
               </div>
+            )}
+            {verified && (
+              <button className="button button-text" disabled={busy} onClick={() => void finishSession()}>
+                Завершити сесію
+              </button>
             )}
           </section>
         )}
